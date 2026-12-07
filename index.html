@@ -44,7 +44,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 2rem 1rem;
+            padding: 1rem 0.75rem;
         }
 
         .container {
@@ -97,10 +97,17 @@
             flex: 1 1 200px;
         }
 
+        /* Chips wrap so every option is visible; slightly compact to save phone space */
         .chips {
             display: flex;
-            gap: 0.5rem;
+            gap: 0.4rem;
             flex-wrap: wrap;
+        }
+
+        .chips .chip {
+            padding: 0.3rem 0.7rem;
+            font-size: 0.8rem;
+            white-space: nowrap;
         }
 
         .chip {
@@ -357,43 +364,155 @@
             background-color: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 16px;
-            padding: 2rem;
+            padding: 1rem;
             text-align: center;
             box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        @media (min-width: 640px) {
+            #active-session,
+            #complete-screen { padding: 2rem; }
+        }
+
+        .session-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
         }
 
         .paused-flag {
             color: var(--text-muted);
             font-weight: 600;
+            font-size: 0.9rem;
             min-height: 1.5rem;
-            margin-bottom: 1rem;
+            text-align: left;
         }
 
+        /* Small and out of the way so it is hard to hit mid-ride */
+        .exit-link {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.4rem 0.8rem;
+            min-height: 40px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .exit-link:hover { color: #fca5a5; border-color: #dc2626; }
+
         .intensity-banner {
-            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            padding: 1rem;
             border-radius: 12px;
-            margin-bottom: 1.5rem;
+            margin-bottom: 0.5rem;
             transition: background-color 0.4s ease;
         }
 
         .intensity-banner h2 {
-            font-size: 2rem;
-            margin-bottom: 0.5rem;
+            font-size: 1.3rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .intensity-banner:not(.has-cue) h2 {
+            font-size: 2.2rem;
         }
 
         .intensity-banner p {
-            font-size: 1.1rem;
+            font-size: 1rem;
             font-weight: 500;
         }
 
+        /* The cue is the biggest text on the ride screen */
         .step-cue {
-            margin-top: 1rem;
-            padding: 0.6rem 1rem;
-            border: 2px solid currentColor;
-            border-radius: 10px;
-            font-size: 1.4rem;
+            margin-bottom: 0.5rem;
+            font-size: clamp(2rem, 9vw, 3rem);
+            line-height: 1.1;
             font-weight: 800;
         }
+
+        /* Brief white flash whenever a cue or step changes (vibrate doesn't work on iPhone) */
+        .flash-layer {
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .flash-layer.go { animation: flashOut 0.6s ease-out; }
+
+        @keyframes flashOut {
+            from { opacity: 0.65; }
+            to { opacity: 0; }
+        }
+
+        .btn-pause {
+            width: 100%;
+            min-height: 72px;
+            font-size: 1.4rem;
+        }
+
+        .btn-small {
+            min-height: 48px;
+            padding: 0.5rem 0.4rem;
+            font-size: 0.9rem;
+        }
+
+        .btn.armed {
+            background: #b45309;
+            color: #fff;
+        }
+
+        .step-controls { gap: 0.5rem; margin-top: 0.25rem; }
+
+        details.more { margin-top: 1rem; }
+
+        details.more summary {
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 0.5rem;
+        }
+
+        details.more .profile { margin-top: 0.5rem; }
+
+        .resume-card {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            background: var(--card-bg);
+            border: 1px solid var(--accent);
+            border-radius: 12px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .resume-card[hidden] { display: none; }
+
+        .resume-actions { display: flex; gap: 0.5rem; }
+        .resume-actions .btn { flex: none; padding: 0.5rem 1rem; }
+
+        .step-preview-item[hidden] { display: none; }
+
+        .modal-summary {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+        }
+
+        .show-all-btn { margin-top: 0.75rem; }
+
+        .modal-badges { align-items: center; flex-wrap: wrap; }
 
         .step-cues {
             margin-top: 0.25rem;
@@ -402,10 +521,10 @@
         }
 
         .timer-display {
-            font-size: 5rem;
+            font-size: clamp(3.5rem, 16vw, 4.5rem);
             font-weight: 800;
             font-variant-numeric: tabular-nums;
-            margin: 1rem 0;
+            margin: 0.5rem 0;
             letter-spacing: -2px;
         }
 
@@ -419,7 +538,7 @@
             background: var(--border);
             border-radius: 4px;
             overflow: hidden;
-            margin: 1.5rem 0 0.5rem 0;
+            margin: 0.5rem 0 0.5rem 0;
         }
 
         .overall-progress-bar {
@@ -434,7 +553,7 @@
             justify-content: space-between;
             color: var(--text-muted);
             font-size: 0.85rem;
-            margin-bottom: 1.5rem;
+            margin-bottom: 0.25rem;
         }
 
         .next-preview-box {
@@ -442,7 +561,7 @@
             border: 1px solid var(--border);
             padding: 0.75rem;
             border-radius: 8px;
-            margin: 1rem 0 1.5rem 0;
+            margin: 0.5rem 0 1rem 0;
             font-size: 0.9rem;
             color: var(--text-muted);
         }
@@ -470,7 +589,7 @@
             display: flex;
             flex-direction: column;
             gap: 0.75rem;
-            margin-top: 1.5rem;
+            margin-top: 1rem;
         }
 
         .control-row {
@@ -602,6 +721,14 @@
                 <p>Select a structured routine to preview and launch</p>
             </header>
 
+            <div id="resume-card" class="resume-card" hidden>
+                <span id="resume-text"></span>
+                <span class="resume-actions">
+                    <button type="button" class="btn btn-small" onclick="app.resumeSaved()">Resume</button>
+                    <button type="button" class="btn btn-secondary btn-small" onclick="app.dismissResume()">Dismiss</button>
+                </span>
+            </div>
+
             <div class="browse-bar">
                 <div class="browse-row">
                     <input type="search" id="search-input" class="search-input" placeholder="Search workouts…" aria-label="Search workouts">
@@ -613,6 +740,7 @@
                         <option value="name">Name A–Z</option>
                     </select>
                 </div>
+                <div class="chips" id="length-chips" role="group" aria-label="Filter by length"></div>
                 <div class="chips" id="type-chips" role="group" aria-label="Filter by type"></div>
                 <div class="result-count" id="result-count" role="status"></div>
             </div>
@@ -622,18 +750,21 @@
 
         <!-- Active Workout Session Player -->
         <div id="active-session" aria-label="Active workout">
-            <div id="paused-flag" class="paused-flag"></div>
+            <div class="session-top">
+                <div id="paused-flag" class="paused-flag"></div>
+                <button type="button" class="exit-link" id="exit-btn" onclick="app.requestExit()">✕ End</button>
+            </div>
 
+            <!-- Tap anywhere on the banner to pause/resume -->
             <div id="intensity-banner" class="intensity-banner">
+                <div id="flash-layer" class="flash-layer"></div>
+                <div id="step-cue" class="step-cue" style="display:none"></div>
                 <h2 id="step-name">Warm Up</h2>
                 <p id="step-intensity-label">Intensity Level: 2 / 10</p>
-                <div id="step-cue" class="step-cue" style="display:none"></div>
             </div>
 
             <!-- role=timer is implicitly aria-live="off"; step changes are announced via #sr-status instead of every second -->
             <div class="timer-display" id="section-timer" role="timer" aria-live="off">05:00</div>
-
-            <div class="profile live" id="session-profile" role="img" aria-label="Intensity profile of this session"></div>
 
             <div class="next-preview-box" id="next-preview-text">
                 Up Next: Loading...
@@ -648,31 +779,29 @@
                 <div class="overall-progress-bar" id="overall-progress"></div>
             </div>
 
+            <!-- Controls: one big Pause target, step controls need a second tap -->
+            <div class="controls">
+                <button class="btn btn-pause" id="pause-btn" onclick="app.togglePause()">▶ Start</button>
+                <div class="control-row step-controls">
+                    <button type="button" class="btn btn-secondary btn-small" id="prev-btn" data-guard="prevStep">⏮ Prev</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="restart-btn" data-guard="restartStep">↺ Restart</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="next-btn" data-guard="nextStep">Next ⏭</button>
+                </div>
+            </div>
+
             <div class="toggle-row" role="group" aria-label="Cues">
                 <button type="button" class="chip" data-pref="sound" aria-pressed="true">🔊 Sound</button>
-                <button type="button" class="chip" data-pref="voice" aria-pressed="false">🗣 Voice</button>
+                <button type="button" class="chip" data-pref="voice" aria-pressed="true">🗣 Voice</button>
                 <button type="button" class="chip" data-pref="vibrate" aria-pressed="true">📳 Vibrate</button>
             </div>
 
-            <!-- Structured Controls -->
-            <div class="controls">
-                <!-- Row 1: Back & Next -->
-                <div class="control-row">
-                    <button class="btn btn-secondary" id="prev-btn" onclick="app.prevStep()">⏮ Prev</button>
-                    <button class="btn btn-secondary" id="next-btn" onclick="app.nextStep()">Next ⏭</button>
-                </div>
-                <!-- Row 2: Start/Resume Button -->
-                <div class="control-row">
-                    <button class="btn" id="pause-btn" onclick="app.togglePause()">▶ Start</button>
-                </div>
-                <!-- Row 3: Utility / Exit Actions -->
-                <div class="control-row">
-                    <button class="btn btn-secondary" onclick="app.restartStep()">↺ Restart Step</button>
-                    <button class="btn btn-danger" id="exit-btn" onclick="app.requestExit()">Exit</button>
-                </div>
-            </div>
+            <details class="more">
+                <summary>Chart &amp; tips</summary>
+                <div class="profile live" id="session-profile" role="img" aria-label="Intensity profile of this session"></div>
+                <p class="kbd-hint">Tap the colored banner to pause/resume. Prev / Restart / Next need a second tap. Keyboard: Space pause · ← → previous/next · R restart step</p>
+                <p class="kbd-hint" id="wake-note" style="display:none">This browser can't keep the screen awake. Turn off auto-lock or you'll lose the cues.</p>
+            </details>
 
-            <p class="kbd-hint">Shortcuts: Space pause/resume · ← → previous/next · R restart step</p>
             <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
         </div>
 
@@ -714,12 +843,15 @@
                 <div class="modal-badges">
                     <span class="badge badge-primary" id="modal-badge-duration">0 Mins</span>
                     <span class="badge badge-muted" id="modal-badge-steps">0 Steps</span>
+                    <button type="button" class="chip" id="modal-fav-btn" aria-pressed="false">☆ Favourite</button>
                 </div>
                 <div class="profile modal" id="modal-profile" role="img" aria-label="Intensity profile"></div>
+                <p class="modal-summary" id="modal-summary"></p>
                 <h4 class="section-label">Session Structure Breakdown</h4>
                 <ul class="step-preview-list" id="modal-steps-list">
                     <!-- Populated dynamically -->
                 </ul>
+                <button type="button" class="chip show-all-btn" id="modal-toggle-steps" aria-expanded="false" style="display:none"></button>
             </div>
             <div class="modal-footer">
                 <button class="btn btn-secondary" onclick="app.closeModal()">Cancel</button>
@@ -1389,6 +1521,22 @@
             return `${Math.round(sec / 60)} Mins`;
         }
 
+        // Length filter chips (matched against the rounded minutes in the workout's name)
+        const lengthFilters = [
+            { value: 'any', label: 'Any length', test: () => true },
+            { value: 'short', label: '≤ 25 min', test: m => m <= 25 },
+            { value: '30', label: '30 min', test: m => m >= 26 && m <= 35 },
+            { value: '40-45', label: '40–45 min', test: m => m >= 36 && m <= 47 },
+            { value: 'long', label: '50+ min', test: m => m >= 48 }
+        ];
+
+        const loadJSON = (key, fallback) => {
+            try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (e) { return fallback; }
+        };
+        const saveJSON = (key, value) => {
+            try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage unavailable */ }
+        };
+
         // Bar chart of the steps: width = duration, height = level
         function buildProfile(el, steps, withPlayhead) {
             el.innerHTML = '';
@@ -1427,17 +1575,27 @@
                 this.confirmCtx = null;
                 this.lastFocus = null;
 
-                this.filters = { type: 'All', search: '', sort: 'default' };
-                this.prefs = { sound: true, voice: false, vibrate: true };
-                try {
-                    Object.assign(this.prefs, JSON.parse(localStorage.getItem('workoutPrefs') || '{}'));
-                } catch (e) { /* storage unavailable */ }
+                this.cueIdx = -1;
+                this.lastSave = 0;
+                this.speechPrimed = false;
+                this.resumeData = null;
+                this.favs = new Set(loadJSON('workoutFavs', []));
+                this.recent = loadJSON('workoutRecent', []);
+
+                this.filters = { type: 'All', length: 'any', search: '', sort: 'default' };
+                this.prefs = { sound: true, voice: true, vibrate: true };
+                Object.assign(this.prefs, loadJSON('workoutPrefsV2', {}));
 
                 this.initPrefs();
                 this.initBrowse();
                 this.initKeys();
+                this.initControls();
+                this.checkResume();
+
+                window.addEventListener('pagehide', () => this.saveSession(true));
 
                 document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState === 'hidden') this.saveSession(true);
                     if (document.visibilityState !== 'visible') return;
                     if (this.currentWorkout && !this.isPaused) {
                         this.acquireWakeLock();   // locks are dropped when the page is hidden
@@ -1455,6 +1613,23 @@
                     }
                     if (this.audioCtx.state === 'suspended') this.audioCtx.resume();
                 } catch (e) { /* audio unavailable */ }
+
+                // iOS only allows speech after one utterance started from a tap, so prime it here
+                if (this.prefs.voice && !this.speechPrimed && 'speechSynthesis' in window) {
+                    this.speechPrimed = true;
+                    try {
+                        const u = new SpeechSynthesisUtterance(' ');
+                        u.volume = 0;
+                        speechSynthesis.speak(u);
+                    } catch (e) { /* ignore */ }
+                }
+            }
+
+            flash() {
+                const layer = $('flash-layer');
+                layer.classList.remove('go');
+                void layer.offsetWidth;
+                layer.classList.add('go');
             }
 
             playBeep(frequency = 587.33, duration = 0.15, type = 'sine') {
@@ -1498,7 +1673,7 @@
                     btn.addEventListener('click', () => {
                         this.prefs[key] = !this.prefs[key];
                         btn.setAttribute('aria-pressed', String(this.prefs[key]));
-                        try { localStorage.setItem('workoutPrefs', JSON.stringify(this.prefs)); } catch (e) { /* ignore */ }
+                        saveJSON('workoutPrefsV2', this.prefs);
                         this.initAudio();
                         if (this.prefs[key]) {
                             if (key === 'sound') this.playBeep(660, 0.12);
@@ -1538,20 +1713,39 @@
             /* ---------- Browse list ---------- */
 
             initBrowse() {
-                const chipsEl = $('type-chips');
-                const cats = ['All', ...new Set(workouts.map(w => w.category))];
-                cats.forEach(cat => {
+                const makeChips = (el, options, key) => options.forEach(opt => {
                     const chip = document.createElement('button');
                     chip.type = 'button';
                     chip.className = 'chip';
-                    chip.textContent = cat;
-                    chip.setAttribute('aria-pressed', String(cat === 'All'));
+                    chip.textContent = opt.label;
+                    chip.setAttribute('aria-pressed', String(opt.value === this.filters[key]));
                     chip.addEventListener('click', () => {
-                        this.filters.type = cat;
-                        chipsEl.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
+                        this.filters[key] = opt.value;
+                        el.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', String(c === chip)));
                         this.renderList();
                     });
-                    chipsEl.appendChild(chip);
+                    el.appendChild(chip);
+                });
+
+                makeChips($('length-chips'), lengthFilters, 'length');
+                makeChips($('type-chips'), [
+                    { value: 'All', label: 'All' },
+                    { value: 'Favourites', label: '★ Favourites' },
+                    { value: 'Recent', label: '🕘 Recent' },
+                    ...[...new Set(workouts.map(w => w.category))].map(c => ({ value: c, label: c }))
+                ], 'type');
+
+                $('modal-fav-btn').addEventListener('click', () => {
+                    if (this.pendingWorkout) this.toggleFav(this.pendingWorkout.id);
+                });
+
+                $('modal-toggle-steps').addEventListener('click', () => {
+                    const btn = $('modal-toggle-steps');
+                    const items = [...$('modal-steps-list').children];
+                    const expand = btn.getAttribute('aria-expanded') !== 'true';
+                    items.forEach((li, i) => { li.hidden = !expand && i >= 6; });
+                    btn.setAttribute('aria-expanded', String(expand));
+                    btn.textContent = expand ? 'Show fewer ▴' : `Show all ${items.length} steps ▾`;
                 });
 
                 $('search-input').addEventListener('input', e => {
@@ -1567,10 +1761,20 @@
             }
 
             renderList() {
-                const { type, search, sort } = this.filters;
+                const { type, length, search, sort } = this.filters;
+                const lengthTest = lengthFilters.find(l => l.value === length).test;
+                const inType = w => type === 'All'
+                    || (type === 'Favourites' ? this.favs.has(w.id)
+                        : type === 'Recent' ? this.recent.includes(w.id)
+                        : w.category === type);
                 let list = workouts.filter(w =>
-                    (type === 'All' || w.category === type) &&
+                    inType(w) &&
+                    lengthTest(Math.round(w.totalSec / 60)) &&
                     (!search || `${w.name} ${w.description} ${w.category}`.toLowerCase().includes(search)));
+
+                if (type === 'Recent' && sort === 'default') {
+                    list = [...list].sort((a, b) => this.recent.indexOf(a.id) - this.recent.indexOf(b.id));
+                }
 
                 const sorters = {
                     'duration-asc': (a, b) => a.totalSec - b.totalSec,
@@ -1591,7 +1795,7 @@
                     card.setAttribute('aria-label', `${w.name}, ${durationLabel(w.totalSec)}, ${w.steps.length} steps. Preview workout`);
                     card.innerHTML = `
                         <div class="workout-info">
-                            <h3>${esc(w.name)}</h3>
+                            <h3>${this.favs.has(w.id) ? '★ ' : ''}${esc(w.name)}</h3>
                             <p>${esc(w.description)}</p>
                         </div>
                         <div class="profile mini" aria-hidden="true"></div>
@@ -1615,11 +1819,35 @@
                 if (!list.length) {
                     const empty = document.createElement('div');
                     empty.className = 'empty-state';
-                    empty.textContent = 'No workouts match your search.';
+                    empty.textContent = type === 'Favourites' && !this.favs.size
+                        ? 'No favourites yet. Open a workout and tap ☆ Favourite.'
+                        : type === 'Recent' && !this.recent.length
+                            ? 'No recent workouts yet. Start one and it will show up here.'
+                            : 'No workouts match your filters.';
                     listEl.appendChild(empty);
                 }
 
                 $('result-count').textContent = `${list.length} of ${workouts.length} workouts`;
+            }
+
+            toggleFav(id) {
+                if (this.favs.has(id)) this.favs.delete(id); else this.favs.add(id);
+                saveJSON('workoutFavs', [...this.favs]);
+                this.updateFavButton();
+                this.renderList();
+            }
+
+            updateFavButton() {
+                const on = !!this.pendingWorkout && this.favs.has(this.pendingWorkout.id);
+                const btn = $('modal-fav-btn');
+                btn.setAttribute('aria-pressed', String(on));
+                btn.textContent = on ? '★ Favourite' : '☆ Favourite';
+            }
+
+            addRecent(id) {
+                this.recent = [id, ...this.recent.filter(x => x !== id)].slice(0, 8);
+                saveJSON('workoutRecent', this.recent);
+                this.renderList();
             }
 
             /* ---------- Modals ---------- */
@@ -1645,6 +1873,11 @@
                 $('modal-badge-duration').textContent = `${durationLabel(workout.totalSec)} (${formatTime(workout.totalSec)})`;
                 $('modal-badge-steps').textContent = `${workout.steps.length} Steps`;
                 buildProfile($('modal-profile'), workout.steps, false);
+                this.updateFavButton();
+
+                const longest = Math.max(...workout.steps.map(s => s.duration));
+                $('modal-summary').textContent =
+                    `Longest hold ${formatTime(longest)} · Avg Lvl ${workout.avgLevel.toFixed(1)} · Peak Lvl ${workout.peakLevel}`;
 
                 const stepsListEl = $('modal-steps-list');
                 stepsListEl.innerHTML = '';
@@ -1662,6 +1895,14 @@
                     `;
                     stepsListEl.appendChild(item);
                 });
+
+                // Long sessions: show the first few steps, rest behind a button
+                const collapsible = workout.steps.length > 12;
+                [...stepsListEl.children].forEach((li, i) => { li.hidden = collapsible && i >= 6; });
+                const toggle = $('modal-toggle-steps');
+                toggle.style.display = collapsible ? '' : 'none';
+                toggle.setAttribute('aria-expanded', 'false');
+                toggle.textContent = `Show all ${workout.steps.length} steps ▾`;
 
                 this.showModal('preview-modal', 'modal-start-btn');
                 if (opener) this.lastFocus = opener;
@@ -1737,7 +1978,61 @@
                 const workout = this.pendingWorkout;
                 this.initAudio();   // created inside the click so the browser lets it play
                 this.closeModal();
+                this.addRecent(workout.id);
                 this.beginSession(workout);
+            }
+
+            /* ---------- Resume after an interruption ---------- */
+
+            // Called often while running; force = save right now
+            saveSession(force) {
+                if (!this.currentWorkout || $('active-session').style.display !== 'block') return;
+                const now = Date.now();
+                if (!force && now - this.lastSave < 3000) return;
+                this.lastSave = now;
+                const elapsed = Math.round(this.elapsed());
+                if (elapsed <= 0) return;
+                saveJSON('workoutSession', {
+                    id: this.currentWorkout.id,
+                    elapsed,
+                    active: Math.round(this.activeMs + (this.runStart ? now - this.runStart : 0)),
+                    savedAt: now
+                });
+            }
+
+            clearSession() {
+                try { localStorage.removeItem('workoutSession'); } catch (e) { /* ignore */ }
+            }
+
+            checkResume() {
+                const card = $('resume-card');
+                const s = loadJSON('workoutSession', null);
+                const w = s && workouts.find(x => x.id === s.id);
+                if (!w || Date.now() - s.savedAt > 6 * 3600 * 1000 || s.elapsed >= w.totalSec * 1000) {
+                    if (s) this.clearSession();
+                    card.hidden = true;
+                    return;
+                }
+                this.resumeData = s;
+                $('resume-text').textContent = `Resume ${w.name} at ${formatTime(Math.round(s.elapsed / 1000))}?`;
+                card.hidden = false;
+            }
+
+            resumeSaved() {
+                const s = this.resumeData;
+                const w = s && workouts.find(x => x.id === s.id);
+                if (!w) return;
+                this.initAudio();
+                $('resume-card').hidden = true;
+                this.beginSession(w);
+                this.activeMs = s.active || 0;
+                this.seek(s.elapsed);
+                this.updatePausedUI();
+            }
+
+            dismissResume() {
+                this.clearSession();
+                $('resume-card').hidden = true;
             }
 
             repeatWorkout() {
@@ -1763,6 +2058,8 @@
                 $('browse-view').style.display = 'none';
                 $('complete-screen').style.display = 'none';
                 $('active-session').style.display = 'block';
+
+                $('wake-note').style.display = 'wakeLock' in navigator ? 'none' : 'block';
 
                 this.loadStep(0, false);
                 this.updatePausedUI();
@@ -1801,6 +2098,7 @@
                 if (cue && !this.isPaused) {
                     this.playBeep(880, 0.25, 'triangle');
                     this.vibrate([200]);
+                    this.flash();
                 }
 
                 this.cueIdx = -2;   // force the cue box to refresh for the new step
@@ -1820,7 +2118,9 @@
                 const box = $('step-cue');
                 box.textContent = text;
                 box.style.display = text ? 'block' : 'none';
+                $('intensity-banner').classList.toggle('has-cue', !!text);
                 if (!text || !alert) return;
+                this.flash();
                 if (beep) {
                     this.playBeep(740, 0.1, 'triangle');
                     this.vibrate([80]);
@@ -1847,6 +2147,7 @@
                     this.warnCue(secLeft);
                 }
                 this.updateDisplay(el);
+                this.saveSession(false);
             }
 
             // A few seconds before a step change: beeps, a buzz, and a spoken heads-up
@@ -1916,6 +2217,7 @@
                 if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
                 this.updatePausedUI();
                 this.updateDisplay(this.elapsedBase);
+                this.saveSession(true);
                 this.announce('Paused');
             }
 
@@ -1988,6 +2290,7 @@
             }
 
             exitWorkout() {
+                this.clearSession();
                 this.stopClock();
                 this.releaseWakeLock();
                 if ('speechSynthesis' in window) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
@@ -2005,6 +2308,7 @@
 
             finishWorkout() {
                 if (!this.currentWorkout) return;
+                this.clearSession();
                 this.commitRun();
                 this.runStart = null;
                 this.isPaused = true;
@@ -2030,6 +2334,35 @@
                 $('complete-screen').style.display = 'block';
                 $('complete-title').focus();
                 this.announce(`Workout complete. Active time ${formatTime(Math.round(this.activeMs / 1000))}.`);
+            }
+
+            /* ---------- Touch controls ---------- */
+
+            initControls() {
+                // Tap anywhere on the banner to pause/resume
+                $('intensity-banner').addEventListener('click', () => this.togglePause());
+
+                // Prev / Restart / Next need a second tap within 2s so a stray touch can't skip a step
+                document.querySelectorAll('[data-guard]').forEach(btn => {
+                    const label = btn.textContent;
+                    let timer = null;
+                    const disarm = () => {
+                        clearTimeout(timer);
+                        timer = null;
+                        btn.classList.remove('armed');
+                        btn.textContent = label;
+                    };
+                    btn.addEventListener('click', () => {
+                        if (timer) {
+                            disarm();
+                            this[btn.dataset.guard]();
+                        } else {
+                            btn.classList.add('armed');
+                            btn.textContent = 'Tap again';
+                            timer = setTimeout(disarm, 2000);
+                        }
+                    });
+                });
             }
 
             /* ---------- Keyboard ---------- */
