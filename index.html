@@ -386,6 +386,21 @@
             font-weight: 500;
         }
 
+        .step-cue {
+            margin-top: 1rem;
+            padding: 0.6rem 1rem;
+            border: 2px solid currentColor;
+            border-radius: 10px;
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .step-cues {
+            margin-top: 0.25rem;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
         .timer-display {
             font-size: 5rem;
             font-weight: 800;
@@ -612,6 +627,7 @@
             <div id="intensity-banner" class="intensity-banner">
                 <h2 id="step-name">Warm Up</h2>
                 <p id="step-intensity-label">Intensity Level: 2 / 10</p>
+                <div id="step-cue" class="step-cue" style="display:none"></div>
             </div>
 
             <!-- role=timer is implicitly aria-live="off"; step changes are announced via #sr-status instead of every second -->
@@ -741,21 +757,95 @@
         };
 
         // Step builders: step("Warm Up", 2, "5:00") -> { name, level, duration (sec) }
-        const step = (name, level, time) => {
-            const [m, s] = time.split(':').map(Number);
-            return { name, level, duration: m * 60 + s };
+        const toSec = t => typeof t === 'number' ? t : t.split(':').map(Number).reduce((m, s) => m * 60 + s);
+
+        // Optional 4th arg: coaching cues shown during the step, as [["0:00", "Seated climb"], ["1:30", "Stand"], ...]
+        const step = (name, level, time, cues = []) => ({
+            name, level, duration: toSec(time),
+            cues: cues.map(([t, text]) => ({ at: toSec(t), text })).sort((a, b) => a.at - b.at)
+        });
+
+        // Spin-class style alternation across a step: seated for a secs, standing for b secs, repeat
+        const alt = (totalSec, a, b, seated = "Seated climb", standing = "Stand and climb") => {
+            const out = [];
+            for (let t = 0; t < totalSec; t += a + b) {
+                out.push([t, seated]);
+                if (t + a < totalSec) out.push([t + a, standing]);
+            }
+            return out;
         };
 
         // n work/rest pairs ("Sprint 1", "Rest", "Sprint 2", ...). The last rest is dropped unless trailingRest is true.
-        const sets = (n, [workName, workLevel, workTime], [restName, restLevel, restTime], trailingRest = false) =>
+        // Work/rest tuples may carry a 4th item: cues.
+        const sets = (n, [workName, workLevel, workTime, workCues], [restName, restLevel, restTime, restCues], trailingRest = false) =>
             Array.from({ length: n }, (_, i) => [
-                step(`${workName} ${i + 1}`, workLevel, workTime),
-                ...(trailingRest || i < n - 1 ? [step(restName, restLevel, restTime)] : [])
+                step(`${workName} ${i + 1}`, workLevel, workTime, workCues),
+                ...(trailingRest || i < n - 1 ? [step(restName, restLevel, restTime, restCues)] : [])
             ]).flat();
+
+        // Spin-class quick-switch building blocks (each piece changes every 15-45 seconds)
+        const climbMix = n => sets(n,
+            ["Climb", 7, "0:45", [[0, "Seated, heavy gear"], ["0:25", "Stand and climb!"]]],
+            ["Flat Road", 3, "0:30", [[0, "Sit, spin it out"]]], true);
+        const sprintSet = (n, work = "0:20", rest = "0:40") => sets(n,
+            ["Sprint", 9, work, [[0, "Sprint! Fast legs"]]],
+            ["Easy", 2, rest, [[0, "Easy spin"]]], true);
+        const jumpSet = n => sets(n,
+            ["Heavy Seated", 6, "0:30", [[0, "Seated, heavy gear"]]],
+            ["Jumps", 8, "0:30", [[0, "Jump! Up four counts, down four"]]], true);
+        const runSet = n => sets(n,
+            ["Standing Run", 8, "0:30", [[0, "Stand, run it out"]]],
+            ["Flat Road", 4, "0:30", [[0, "Sit, fast and light"]]], true);
+        const quickRec = t => step("Recovery", 2, t, [[0, "Sit, ease off, breathe"]]);
+        const easyDown = t => step("Cool Down", 1, t, [[0, "Easy spin, drop the resistance"]]);
+
+        // Climbing variety: one 3-minute cycle that changes position, gear and effort every 30-60 seconds
+        const climbCycle = base => [
+            step("Seated Climb", base, "1:00", [[0, "Seated, steady gear"]]),
+            step("Stand and Climb", base + 1, "0:30", [[0, "Stand, hips back"]]),
+            step("Add Resistance", base + 1, "1:00", [[0, "Sit, add a half turn"]]),
+            step("Surge", base + 2, "0:30", [[0, "Stand, drive the pedals!"]])
+        ];
+        const descent = t => step("Descent", 2, t, [[0, "Sit, spin it out, breathe"]]);
+        // n cycles with a descent between each; baseFor(i) picks the cycle's base level
+        const climbRepeat = (n, baseFor, descentTime) =>
+            Array.from({ length: n }, (_, i) => [...climbCycle(baseFor(i)), ...(i < n - 1 ? [descent(descentTime)] : [])]).flat();
 
         const overUnders = () => [
             step("Under", 6, "4:00"), step("Over", 8, "2:00"),
             step("Under", 6, "4:00"), step("Over", 8, "2:00")
+        ];
+
+        // One 30-20-10 block: five rounds of 30s easy, 20s moderate, 10s sprint
+        const thirtyTwentyTen = () => Array.from({ length: 5 }, () => [
+            step("Easy", 3, "0:30"), step("Moderate", 6, "0:20"), step("Sprint", 10, "0:10")
+        ]).flat();
+
+        // Fartlek: a mix of surges and floats of different lengths and levels (8 min). mixAt(k) rotates the start so repeats differ.
+        const fartlekMix = [
+            ["Settle", 3, "1:00", "Seated, settle in"],
+            ["Surge", 7, "0:30", "Surge! Stand and go"],
+            ["Float", 4, "1:00", "Sit, spin it out"],
+            ["Short Burst", 8, "0:20", "Seated sprint!"],
+            ["Float", 3, "1:10", "Easy, breathe"],
+            ["Tempo Push", 6, "1:30", "Strong pace, seated"],
+            ["Float", 3, "0:45", "Sit, spin easy"],
+            ["Stand Surge", 7, "0:45", "Stand and surge"],
+            ["Float", 4, "1:00", "Sit, find a rhythm"]
+        ];
+        const mixAt = k => [...fartlekMix.slice(k), ...fartlekMix.slice(0, k)]
+            .map(([name, level, time, cue]) => step(name, level, time, [[0, cue]]));
+
+        // Race simulation pace: seated pace with a short standing change every 2 minutes
+        const racePace = n => sets(n,
+            ["Race Pace", 6, "1:30", [[0, "Seated, race pace"]]],
+            ["Stand Pace", 7, "0:30", [[0, "Stand, hold the pace"]]], true);
+
+        // One hard hill in three quick pieces (1:15)
+        const hillBurst = () => [
+            step("Heavy Seated", 8, "0:30", [[0, "Seated, heavy gear, low cadence"]]),
+            step("Stand and Drive", 9, "0:30", [[0, "Stand, drive it"]]),
+            step("Top Sprint", 10, "0:15", [[0, "Sit and sprint to the top!"]])
         ];
 
         // Every workout's length is the sum of its steps, so the number in the name is exact.
@@ -846,15 +936,11 @@
             },
             {
                 id: 9, name: "Resistance Ladder 30", category: "Interval",
-                description: "Add resistance every four minutes, then flush the legs out.",
+                description: "Six rungs, each one heavier than the last. Every rung mixes seated, standing and a surge.",
                 steps: [
-                    step("Warm Up", 2, "5:00"),
-                    step("Climb 1", 5, "4:00"),
-                    step("Climb 2", 6, "4:00"),
-                    step("Climb 3", 7, "4:00"),
-                    step("Climb 4", 8, "4:00"),
-                    step("Flush", 2, "4:00"),
-                    step("Cool Down", 1, "5:00")
+                    step("Warm Up", 2, "4:00", [[0, "Easy flat road"], ["2:00", "Add a little resistance"], ["3:30", "Stand, easy"]]),
+                    ...climbRepeat(6, i => [3, 4, 5, 6, 7, 7][i], "1:00"),
+                    step("Cool Down", 1, "3:00", [[0, "Easy spin, drop the resistance"]])
                 ]
             },
             {
@@ -963,12 +1049,12 @@
             },
             {
                 id: 19, name: "Hard Hill Repeats 40", category: "HIIT",
-                description: "Eight one-minute climbs on heavy resistance and low cadence.",
+                description: "Eight hills, each in three quick pieces: heavy seated, stand and drive, sprint to the top.",
                 steps: [
-                    step("Warm Up", 2, "8:00"),
-                    ...sets(8, ["Hill", 9, "1:00"], ["Descent", 2, "2:00"], true),
-                    step("Flush", 3, "4:00"),
-                    step("Cool Down", 1, "4:00")
+                    step("Warm Up", 2, "8:00", [[0, "Easy flat road"], ["4:00", "Add a little resistance"], ["7:00", "Stand, easy"]]),
+                    ...Array.from({ length: 8 }, () => [...hillBurst(), step("Descent", 2, "1:45", [[0, "Sit, ease off, breathe"]])]).flat(),
+                    step("Flush", 3, "4:00", [[0, "Sit, spin it out"]]),
+                    step("Cool Down", 1, "4:00", [[0, "Easy spin, drop the resistance"]])
                 ]
             },
             {
@@ -979,6 +1065,292 @@
                     ...sets(5, ["Effort", 9, "2:00"], ["Recovery", 2, "3:00"], true),
                     step("Flush", 3, "3:00"),
                     step("Cool Down", 1, "4:00")
+                ]
+            },
+
+            /* ---------- Recovery ---------- */
+            {
+                id: 21, name: "Recovery Spin 20", category: "Recovery",
+                description: "Very light legs-only spinning to flush out a hard week. Keep it effortless.",
+                steps: [
+                    step("Easy Start", 1, "3:00"),
+                    step("Easy Spin", 2, "14:00"),
+                    step("Cool Down", 1, "3:00")
+                ]
+            },
+            {
+                id: 22, name: "Active Recovery 30", category: "Recovery",
+                description: "A gentle half hour to loosen up the day after a big session.",
+                steps: [
+                    step("Easy Start", 1, "6:00"),
+                    step("Flowing Spin", 2, "18:00"),
+                    step("Cool Down", 1, "6:00")
+                ]
+            },
+
+            /* ---------- Zone 2 (long) ---------- */
+            {
+                id: 23, name: "Zone 2 Long 60", category: "Zone 2",
+                description: "A full hour of aerobic base. Settle in, fuel up and stay patient.",
+                steps: [
+                    step("Warm Up", 2, "6:00"),
+                    step("Zone 2", 3, "48:00"),
+                    step("Cool Down", 1, "6:00")
+                ]
+            },
+            {
+                id: 24, name: "Endurance Surges 50", category: "Zone 2",
+                description: "Zone 2 blocks broken up by short surges to keep things interesting.",
+                steps: [
+                    step("Warm Up", 2, "5:00"),
+                    ...sets(3, ["Zone 2 Block", 3, "10:00"], ["Surge", 5, "2:00"], true),
+                    step("Zone 2 Finish", 3, "4:00"),
+                    step("Cool Down", 1, "5:00")
+                ]
+            },
+
+            /* ---------- Mixed ---------- */
+            {
+                id: 25, name: "Fartlek 30", category: "Mixed",
+                description: "Speed play: surges, bursts and tempo pushes of different lengths, with floats between. Never the same twice.",
+                steps: [
+                    step("Warm Up", 2, "5:00", [[0, "Easy flat road"], ["3:00", "Add a little resistance"]]),
+                    ...mixAt(0), ...mixAt(3), ...mixAt(6).slice(0, 5),
+                    ...sets(2, ["Final Surge", 8, "0:30", [[0, "Stand and go!"]]], ["Float", 3, "0:30", [[0, "Sit, spin easy"]]], true),
+                    step("Cool Down", 1, "3:00", [[0, "Easy spin, drop the resistance"]])
+                ]
+            },
+            {
+                id: 26, name: "Fartlek 40", category: "Mixed",
+                description: "Four rounds of mixed surges, bursts and tempo pushes, each shuffled so the ride keeps surprising you.",
+                steps: [
+                    step("Warm Up", 2, "5:00", [[0, "Easy flat road"], ["3:00", "Add a little resistance"]]),
+                    ...mixAt(0), ...mixAt(3), ...mixAt(6), ...mixAt(2),
+                    step("Cool Down", 1, "3:00", [[0, "Easy spin, drop the resistance"]])
+                ]
+            },
+            {
+                id: 27, name: "Race Simulation 40", category: "Mixed",
+                description: "Hold race pace with position changes, cover three attacks and empty the tank in a final push.",
+                steps: [
+                    step("Warm Up", 2, "6:00", [[0, "Easy flat road"], ["3:00", "Add a little resistance"], ["5:00", "Stand, easy"]]),
+                    ...racePace(3),
+                    step("Attack", 9, "0:30", [[0, "Attack! Stand and go!"]]),
+                    step("Cover", 7, "1:00", [[0, "Sit, hold the wheel"]]),
+                    step("Recover", 5, "2:00", [[0, "Sit, ease off, recover"]]),
+                    ...racePace(3),
+                    step("Attack", 9, "0:30", [[0, "Attack! Stand and go!"]]),
+                    step("Cover", 7, "1:00", [[0, "Sit, hold the wheel"]]),
+                    step("Recover", 5, "2:00", [[0, "Sit, ease off, recover"]]),
+                    ...racePace(2),
+                    step("Attack", 9, "0:30", [[0, "Attack! Stand and go!"]]),
+                    step("Cover", 7, "1:00", [[0, "Sit, hold the wheel"]]),
+                    ...sets(4, ["Final Push", 8, "1:00", [[0, "Seated, dig deep"]]], ["Stand Push", 9, "0:30", [[0, "Stand, empty the tank!"]]], true),
+                    step("Cool Down", 1, "3:30", [[0, "Easy spin, drop the resistance"]])
+                ]
+            },
+
+            /* ---------- Climbing ---------- */
+            {
+                id: 28, name: "Rolling Climbs 30", category: "Climbing",
+                description: "Five climbs that keep changing: seated, stand, add resistance, surge. Never more than a minute the same.",
+                steps: [
+                    step("Warm Up", 2, "5:00", [[0, "Easy flat road"], ["2:00", "Add a little resistance"], ["3:30", "Stand, easy"], ["4:00", "Sit"]]),
+                    ...climbRepeat(5, () => 6, "1:30"),
+                    step("Cool Down", 1, "4:00", [[0, "Easy spin, drop the resistance"]])
+                ]
+            },
+            {
+                id: 29, name: "Climb Ladder 40", category: "Climbing",
+                description: "Seven climbs that each get a little harder, with a quick descent between. Surges reach Lvl 9 at the top.",
+                steps: [
+                    step("Warm Up", 2, "6:00", [[0, "Easy flat road"], ["3:00", "Add a little resistance"], ["5:00", "Stand, easy"], ["5:30", "Sit"]]),
+                    ...climbRepeat(7, i => [5, 5, 6, 6, 7, 7, 7][i], "1:30"),
+                    step("Cool Down", 1, "4:00", [[0, "Easy spin, drop the resistance"]])
+                ]
+            },
+            {
+                id: 30, name: "Mountain Day 45", category: "Climbing",
+                description: "Three mountains of growing length. Each is built from short seated, standing and surging pieces.",
+                steps: [
+                    step("Warm Up", 2, "6:00", [[0, "Easy flat road"], ["3:00", "Add a little resistance"], ["5:00", "Stand, easy"], ["5:30", "Sit"]]),
+                    ...climbCycle(6), ...climbCycle(6),
+                    descent("2:00"),
+                    ...climbCycle(6), ...climbCycle(7), ...climbCycle(7),
+                    descent("2:00"),
+                    ...climbCycle(7), ...climbCycle(7), ...climbCycle(8), ...climbCycle(8),
+                    step("Flush", 2, "3:00", [[0, "Sit, spin it out, breathe"]]),
+                    step("Cool Down", 1, "5:00", [[0, "Easy spin, drop the resistance"]])
+                ]
+            },
+
+            /* ---------- Interval (more) ---------- */
+            {
+                id: 31, name: "Tempo Pyramid 30", category: "Interval",
+                description: "Tempo efforts build from two minutes up to four, then back down again.",
+                steps: [
+                    step("Warm Up", 2, "5:00"),
+                    step("Tempo 2 min", 6, "2:00"), step("Recovery", 2, "1:30"),
+                    step("Tempo 3 min", 6, "3:00"), step("Recovery", 2, "1:30"),
+                    step("Tempo 4 min", 6, "4:00"), step("Recovery", 2, "1:30"),
+                    step("Tempo 3 min", 6, "3:00"), step("Recovery", 2, "1:30"),
+                    step("Tempo 2 min", 6, "2:00"),
+                    step("Cool Down", 1, "5:00")
+                ]
+            },
+            {
+                id: 32, name: "Sweet Spot 3x10 50", category: "Interval",
+                description: "Three ten-minute sweet spot blocks. A strong, time-efficient builder.",
+                steps: [
+                    step("Warm Up", 2, "8:00"),
+                    ...sets(3, ["Sweet Spot", 6, "10:00"], ["Recovery", 2, "4:00"]),
+                    step("Cool Down", 1, "4:00")
+                ]
+            },
+            {
+                id: 33, name: "Threshold 3x8 40", category: "Interval",
+                description: "Three eight-minute threshold efforts with short recoveries.",
+                steps: [
+                    step("Warm Up", 2, "6:00"),
+                    ...sets(3, ["Threshold", 7, "8:00"], ["Recovery", 2, "3:00"]),
+                    step("Cool Down", 1, "4:00")
+                ]
+            },
+
+            /* ---------- Skills ---------- */
+            {
+                id: 34, name: "Big Gear Strength 30", category: "Skills",
+                description: "Low-cadence, high-resistance efforts to build leg strength, with fast spins to recover.",
+                steps: [
+                    step("Warm Up", 2, "5:00"),
+                    ...sets(4, ["Big Gear", 6, "3:00"], ["Fast Spin", 3, "2:00"], true),
+                    step("Cool Down", 1, "5:00")
+                ]
+            },
+            {
+                id: 35, name: "Cadence Spin-Ups 20", category: "Skills",
+                description: "Quick one-minute spin-ups to sharpen pedaling efficiency without much fatigue.",
+                steps: [
+                    step("Warm Up", 2, "4:00"),
+                    ...sets(5, ["Spin-Up", 5, "1:00"], ["Easy", 2, "1:30"], true),
+                    step("Cool Down", 1, "3:30")
+                ]
+            },
+
+            /* ---------- HIIT (more) ---------- */
+            {
+                id: 36, name: "Quick Tabata 12", category: "HIIT",
+                description: "One Tabata block and out. The fastest hard workout in the list.",
+                steps: [
+                    step("Warm Up", 2, "5:00"),
+                    ...sets(8, ["Sprint", 10, "0:20"], ["Rest", 1, "0:10"], true),
+                    step("Cool Down", 1, "3:00")
+                ]
+            },
+            {
+                id: 37, name: "30-20-10 Intervals 30", category: "HIIT",
+                description: "Cycle through easy, moderate and all-out sprint in a minute. Three blocks of five rounds.",
+                steps: [
+                    step("Warm Up", 2, "6:00"),
+                    ...thirtyTwentyTen(), step("Reset", 2, "2:00"),
+                    ...thirtyTwentyTen(), step("Reset", 2, "2:00"),
+                    ...thirtyTwentyTen(),
+                    step("Cool Down", 1, "5:00")
+                ]
+            },
+            {
+                id: 38, name: "Power Pyramid 40", category: "HIIT",
+                description: "Hard efforts climb from one minute to four and back down, with two-minute recoveries.",
+                steps: [
+                    step("Warm Up", 2, "8:00"),
+                    step("Pyramid 1 min", 8, "1:00"), step("Recovery", 2, "2:00"),
+                    step("Pyramid 2 min", 8, "2:00"), step("Recovery", 2, "2:00"),
+                    step("Pyramid 3 min", 8, "3:00"), step("Recovery", 2, "2:00"),
+                    step("Pyramid 4 min", 9, "4:00"), step("Recovery", 2, "2:00"),
+                    step("Pyramid 3 min", 8, "3:00"), step("Recovery", 2, "2:00"),
+                    step("Pyramid 2 min", 8, "2:00"), step("Recovery", 2, "2:00"),
+                    step("Pyramid 1 min", 8, "1:00"),
+                    step("Cool Down", 1, "4:00")
+                ]
+            },
+
+            /* ---------- Spin Class (cued) ---------- */
+            {
+                id: 39, name: "Spin Quick Hits 30", category: "Spin Class",
+                description: "Constant switches: sit, stand, sprint, jump, run. Nothing lasts longer than 45 seconds.",
+                steps: [
+                    step("Warm Up", 2, "4:00", [[0, "Easy flat road"], ["1:00", "Add a little resistance"], ["2:00", "Stand, easy"], ["2:30", "Sit"], ["3:00", "Fast feet"], ["3:30", "Back to easy"]]),
+                    ...climbMix(6),
+                    ...sprintSet(6),
+                    quickRec("1:30"),
+                    ...jumpSet(5),
+                    ...runSet(3),
+                    easyDown("3:00")
+                ]
+            },
+            {
+                id: 40, name: "Spin Rapid Hills 30", category: "Spin Class",
+                description: "Short, punchy climbs with a quick shake-out between each, then sprints and a closing hill.",
+                steps: [
+                    step("Warm Up", 2, "4:00", [[0, "Easy flat road"], ["1:00", "Add a little resistance"], ["2:00", "Stand, easy"], ["2:30", "Sit"], ["3:00", "Fast feet"], ["3:30", "Back to easy"]]),
+                    ...climbMix(8),
+                    quickRec("2:00"),
+                    ...sprintSet(5),
+                    step("Closing Hill", 8, "4:00", alt(240, 30, 30)),
+                    step("Flat Road Finish", 6, "2:00", [[0, "Flat road, strong legs"], ["1:00", "Fast legs to the finish"]]),
+                    easyDown("3:00")
+                ]
+            },
+            {
+                id: 41, name: "Spin Switch-Up 40", category: "Spin Class",
+                description: "Beat-based riding, 15-second sprints, climbs, jumps and a closing hill. Always something new coming.",
+                steps: [
+                    step("Warm Up", 2, "4:00", [[0, "Easy flat road"], ["1:00", "Add a little resistance"], ["2:00", "Stand, easy"], ["2:30", "Sit"], ["3:00", "Fast feet"], ["3:30", "Back to easy"]]),
+                    step("Ride the Beat", 6, "5:00", alt(300, 30, 30, "Seated, ride the beat", "Stand, ride the beat")),
+                    quickRec("1:00"),
+                    ...sets(8, ["Sprint", 9, "0:15", [[0, "Sprint! Fast legs"]]], ["Easy", 2, "0:15", [[0, "Easy spin"]]], true),
+                    quickRec("1:30"),
+                    ...climbMix(6),
+                    quickRec("1:30"),
+                    ...jumpSet(6),
+                    quickRec("1:00"),
+                    step("Closing Hill", 8, "4:00", alt(240, 30, 30)),
+                    easyDown("4:30")
+                ]
+            },
+            {
+                id: 42, name: "Spin Classic 45", category: "Spin Class",
+                description: "The full class in quick switches: climbs, jumps, sprints and standing runs, finishing on a hill.",
+                steps: [
+                    step("Warm Up", 2, "5:00", [[0, "Easy flat road"], ["1:00", "Add a little resistance"], ["2:00", "Stand, easy"], ["2:30", "Sit"], ["3:00", "Fast feet"], ["4:00", "Add a turn, stay seated"]]),
+                    step("Flat Road", 5, "3:00", [[0, "Flat road, steady cadence"], ["1:00", "Add a turn of resistance"], ["2:00", "Stand, 30 seconds"], ["2:30", "Sit, hold it"]]),
+                    ...climbMix(6),
+                    quickRec("1:00"),
+                    ...jumpSet(5),
+                    quickRec("1:00"),
+                    ...sprintSet(8),
+                    quickRec("1:30"),
+                    ...runSet(6),
+                    step("Closing Hill", 8, "4:00", alt(240, 30, 30)),
+                    easyDown("3:00")
+                ]
+            },
+            {
+                id: 43, name: "Spin Tabata Mix 45", category: "Spin Class",
+                description: "Three 20-on, 10-off blocks (fast feet, heavy stand, sprint), then climbs and a closing hill.",
+                steps: [
+                    step("Warm Up", 2, "5:00", [[0, "Easy flat road"], ["1:00", "Add a little resistance"], ["2:00", "Stand, easy"], ["2:30", "Sit"], ["3:00", "Fast feet"], ["4:00", "Add a turn, stay seated"]]),
+                    ...sets(8, ["Fast Feet", 8, "0:20", [[0, "Fast feet, light resistance"]]], ["Rest", 2, "0:10", [[0, "Breathe"]]], true),
+                    quickRec("1:00"),
+                    ...sets(8, ["Heavy Stand", 8, "0:20", [[0, "Stand, heavy gear, drive"]]], ["Rest", 2, "0:10", [[0, "Breathe"]]], true),
+                    quickRec("1:00"),
+                    ...sets(8, ["Sprint", 10, "0:20", [[0, "All-out sprint!"]]], ["Rest", 1, "0:10", [[0, "Breathe"]]], true),
+                    quickRec("2:00"),
+                    ...climbMix(8),
+                    quickRec("1:00"),
+                    step("Closing Hill", 8, "4:00", alt(240, 30, 30)),
+                    step("Flat Road Finish", 6, "3:00", [[0, "Flat road, strong legs"], ["1:30", "Fast legs to the finish"]]),
+                    easyDown("6:00")
                 ]
             }
         ];
@@ -1282,7 +1654,7 @@
                     item.className = 'step-preview-item';
                     item.style.borderLeftColor = color;
                     item.innerHTML = `
-                        <span><strong>${idx + 1}. ${esc(step.name)}</strong></span>
+                        <span><strong>${idx + 1}. ${esc(step.name)}</strong>${step.cues.length ? `<div class="step-cues">${esc([...new Set(step.cues.map(c => c.text))].join(' · '))}</div>` : ''}</span>
                         <div>
                             <span class="badge step-level" style="background: ${color}; color: ${textOn(color)};">Lvl ${step.level}</span>
                             <span class="step-time">${formatTime(step.duration)}</span>
@@ -1430,6 +1802,31 @@
                     this.playBeep(880, 0.25, 'triangle');
                     this.vibrate([200]);
                 }
+
+                this.cueIdx = -2;   // force the cue box to refresh for the new step
+                this.updateCue(this.elapsed(), cue && !this.isPaused, false);
+            }
+
+            // Show the current coaching cue; when it changes mid-step, beep/buzz/speak it
+            updateCue(el, alert, beep) {
+                const step = this.currentWorkout.steps[this.currentStepIndex];
+                const into = (el - this.stepStart(this.currentStepIndex)) / 1000;
+                let idx = -1;
+                step.cues.forEach((c, i) => { if (c.at <= into) idx = i; });
+                if (idx === this.cueIdx) return;
+                this.cueIdx = idx;
+
+                const text = idx >= 0 ? step.cues[idx].text : '';
+                const box = $('step-cue');
+                box.textContent = text;
+                box.style.display = text ? 'block' : 'none';
+                if (!text || !alert) return;
+                if (beep) {
+                    this.playBeep(740, 0.1, 'triangle');
+                    this.vibrate([80]);
+                }
+                this.announce(text);
+                this.speak(text);
             }
 
             tick() {
@@ -1442,6 +1839,7 @@
 
                 const idx = this.indexAt(el);
                 if (idx !== this.currentStepIndex) this.loadStep(idx, true);
+                this.updateCue(el, true, true);
 
                 const secLeft = Math.ceil((this.ends[idx] - el) / 1000);
                 if (secLeft < this.lastSec) {
@@ -1456,7 +1854,8 @@
                 const steps = this.currentWorkout.steps;
                 const next = steps[this.currentStepIndex + 1];
                 if (secLeft === 5) {
-                    this.speak(next ? `Next: ${next.name}, level ${next.level}` : 'Last step. Almost done.');
+                    const nextCue = next && next.cues.length && next.cues[0].at === 0 ? `. ${next.cues[0].text}` : '';
+                    this.speak(next ? `Next: ${next.name}, level ${next.level}${nextCue}` : 'Last step. Almost done.');
                 } else if (secLeft === 3 || secLeft === 2) {
                     this.playBeep(440, 0.1, 'sine');
                     if (secLeft === 3) this.vibrate([60]);
