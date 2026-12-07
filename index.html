@@ -481,7 +481,10 @@
             padding: 0.5rem;
         }
 
-        details.more .profile { margin-top: 0.5rem; }
+        .profile.compact {
+            height: 44px;
+            margin: 0 0 0.5rem 0;
+        }
 
         .resume-card {
             display: flex;
@@ -770,22 +773,21 @@
                 Up Next: Loading...
             </div>
 
+            <!-- Slim chart doubles as the progress bar: the white playhead shows where you are -->
+            <div class="profile live compact" id="session-profile" role="img" aria-label="Intensity profile of this session"></div>
+
             <div class="session-meta-row">
                 <span id="overall-timer-text">Total Remaining: 30:00</span>
                 <span id="current-phase-indicator">Phase 1 of 6</span>
-            </div>
-
-            <div class="overall-progress-container">
-                <div class="overall-progress-bar" id="overall-progress"></div>
             </div>
 
             <!-- Controls: one big Pause target, step controls need a second tap -->
             <div class="controls">
                 <button class="btn btn-pause" id="pause-btn" onclick="app.togglePause()">▶ Start</button>
                 <div class="control-row step-controls">
-                    <button type="button" class="btn btn-secondary btn-small" id="prev-btn" data-guard="prevStep">⏮ Prev</button>
-                    <button type="button" class="btn btn-secondary btn-small" id="restart-btn" data-guard="restartStep">↺ Restart</button>
-                    <button type="button" class="btn btn-secondary btn-small" id="next-btn" data-guard="nextStep">Next ⏭</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="prev-btn" onclick="app.prevStep()">⏮ Prev</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="restart-btn" onclick="app.restartStep()">↺ Restart</button>
+                    <button type="button" class="btn btn-secondary btn-small" id="next-btn" onclick="app.nextStep()">Next ⏭</button>
                 </div>
             </div>
 
@@ -796,9 +798,8 @@
             </div>
 
             <details class="more">
-                <summary>Chart &amp; tips</summary>
-                <div class="profile live" id="session-profile" role="img" aria-label="Intensity profile of this session"></div>
-                <p class="kbd-hint">Tap the colored banner to pause/resume. Prev / Restart / Next need a second tap. Keyboard: Space pause · ← → previous/next · R restart step</p>
+                <summary>Tips</summary>
+                <p class="kbd-hint">Tap the colored banner to pause/resume. Keyboard: Space pause · ← → previous/next · R restart step</p>
                 <p class="kbd-hint" id="wake-note" style="display:none">This browser can't keep the screen awake. Turn off auto-lock or you'll lose the cues.</p>
             </details>
 
@@ -2172,7 +2173,6 @@
                 $('overall-timer-text').textContent = `Total Remaining: ${formatTime(totalLeft)}`;
 
                 const pct = Math.min(100, Math.max(0, (el / this.totalMs) * 100));
-                $('overall-progress').style.width = `${pct}%`;
                 const head = $('session-profile').querySelector('.profile-playhead');
                 if (head) head.style.left = `${pct}%`;
             }
@@ -2341,28 +2341,6 @@
             initControls() {
                 // Tap anywhere on the banner to pause/resume
                 $('intensity-banner').addEventListener('click', () => this.togglePause());
-
-                // Prev / Restart / Next need a second tap within 2s so a stray touch can't skip a step
-                document.querySelectorAll('[data-guard]').forEach(btn => {
-                    const label = btn.textContent;
-                    let timer = null;
-                    const disarm = () => {
-                        clearTimeout(timer);
-                        timer = null;
-                        btn.classList.remove('armed');
-                        btn.textContent = label;
-                    };
-                    btn.addEventListener('click', () => {
-                        if (timer) {
-                            disarm();
-                            this[btn.dataset.guard]();
-                        } else {
-                            btn.classList.add('armed');
-                            btn.textContent = 'Tap again';
-                            timer = setTimeout(disarm, 2000);
-                        }
-                    });
-                });
             }
 
             /* ---------- Keyboard ---------- */
