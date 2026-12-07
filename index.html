@@ -472,13 +472,10 @@
 
         .step-controls { gap: 0.5rem; margin-top: 0.25rem; }
 
-        details.more { margin-top: 1rem; }
-
-        details.more summary {
+        .wake-note {
+            margin-top: 1rem;
+            font-size: 0.8rem;
             color: var(--text-muted);
-            cursor: pointer;
-            font-size: 0.85rem;
-            padding: 0.5rem;
         }
 
         .profile.compact {
@@ -781,7 +778,7 @@
                 <span id="current-phase-indicator">Phase 1 of 6</span>
             </div>
 
-            <!-- Controls: one big Pause target, step controls need a second tap -->
+            <!-- Controls: one big Pause target, smaller step controls below -->
             <div class="controls">
                 <button class="btn btn-pause" id="pause-btn" onclick="app.togglePause()">▶ Start</button>
                 <div class="control-row step-controls">
@@ -793,15 +790,11 @@
 
             <div class="toggle-row" role="group" aria-label="Cues">
                 <button type="button" class="chip" data-pref="sound" aria-pressed="true">🔊 Sound</button>
-                <button type="button" class="chip" data-pref="voice" aria-pressed="true">🗣 Voice</button>
+                <button type="button" class="chip" data-pref="voice" aria-pressed="false">🗣 Voice</button>
                 <button type="button" class="chip" data-pref="vibrate" aria-pressed="true">📳 Vibrate</button>
             </div>
 
-            <details class="more">
-                <summary>Tips</summary>
-                <p class="kbd-hint">Tap the colored banner to pause/resume. Keyboard: Space pause · ← → previous/next · R restart step</p>
-                <p class="kbd-hint" id="wake-note" style="display:none">This browser can't keep the screen awake. Turn off auto-lock or you'll lose the cues.</p>
-            </details>
+            <p class="wake-note" id="wake-note" style="display:none">This browser can't keep the screen awake. Turn off auto-lock or you'll lose the cues.</p>
 
             <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
         </div>
@@ -1584,8 +1577,8 @@
                 this.recent = loadJSON('workoutRecent', []);
 
                 this.filters = { type: 'All', length: 'any', search: '', sort: 'default' };
-                this.prefs = { sound: true, voice: true, vibrate: true };
-                Object.assign(this.prefs, loadJSON('workoutPrefsV2', {}));
+                this.prefs = { sound: true, voice: false, vibrate: true };
+                Object.assign(this.prefs, loadJSON('workoutPrefsV3', {}));
 
                 this.initPrefs();
                 this.initBrowse();
@@ -1674,7 +1667,7 @@
                     btn.addEventListener('click', () => {
                         this.prefs[key] = !this.prefs[key];
                         btn.setAttribute('aria-pressed', String(this.prefs[key]));
-                        saveJSON('workoutPrefsV2', this.prefs);
+                        saveJSON('workoutPrefsV3', this.prefs);
                         this.initAudio();
                         if (this.prefs[key]) {
                             if (key === 'sound') this.playBeep(660, 0.12);
